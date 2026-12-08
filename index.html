@@ -264,7 +264,7 @@ function onAllianceChange(side){
   const cont=document.getElementById(side+'-rankers');
   const FIXED_ROWS=20;
   let items=[];
-  rankers.forEach(r=>items.push({name:r['指揮官名'],class:r['兵科'],power:r['1軍推定戦力(M)'],type:'ranker'}));
+  rankers.forEach(r=>items.push({name:r['指揮官名'],class:r['兵科'],power:(r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)']),type:'ranker'}));
   heroRankers.forEach(r=>items.push({name:r['指揮官名'],class:r['兵科']||'—',power:r['1軍推定戦力(M)※参考値'],type:'hero'}));
   let html=items.map(r=>`<div class="ranker-item${r.type==='hero'?' hero-only':''}"><span class="r-name">${r.name||'—'}</span><span class="r-class ${classStyle(r.class)}">${r.class||'—'}</span><span class="r-power">${r.power||'—'}</span></div>`).join('');
   for(let i=items.length;i<FIXED_ROWS;i++){

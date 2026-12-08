@@ -158,7 +158,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbxfOP2hKOiHpygv44npt7U88AetTS3AO7s8W9geocm9dfLp-L02XeTCQdzMCW8-ylEN/exec';
-let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[]};
+let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[]};
 let state={left:{zone:'',alliance:''},right:{zone:'',alliance:''}};
 
 async function fetchSheet(name){
@@ -168,12 +168,14 @@ async function fetchSheet(name){
 
 async function init(){
   try{
-    const[comp,rank,comp2,heroRank]=await Promise.all([
+    const[comp,rank,comp2,heroRank,coef]=await Promise.all([
       fetchSheet('BI_連盟比較'),
       fetchSheet('BI_指揮官1軍推定'),
       fetchSheet('BI_連盟総合力'),
-      fetchSheet('BI_指揮官1軍推定_英雄総')
+      fetchSheet('BI_指揮官1軍推定_英雄総'),
+      fetchSheet('係数').catch(()=>[])
     ]);
+    allData.coef=coef;
     allData.comparison=comp;
     allData.rankers=rank;
     allData.comprehensive=comp2;
@@ -240,6 +242,32 @@ function onZoneChange(side){
   saveState();
 }
 
+function heroModel(){
+  const row=(allData.coef&&allData.coef[0])||{};
+  let a=Number(row['英雄総係数']),b=Number(row['英雄総切片']);
+  if(!(a>0)||isNaN(b)){a=0.246;b=21.38;}
+  return {a,b};
+}
+const zoneCapCache={};
+function zoneCap(z){
+  const k=String(z);
+  if(k in zoneCapCache)return zoneCapCache[k];
+  let m=Infinity;
+  allData.rankers.forEach(r=>{
+    if(String(r['戦域'])!==k)return;
+    const v=Number(r['推定戦力数値(M)']);
+    if(v>0&&v<m)m=v;
+  });
+  return zoneCapCache[k]=m;
+}
+function heroEstimate(r){
+  const d=Number(r['英雄総戦力(M)']);
+  if(!(d>0))return r['1軍推定戦力(M)※参考値'];
+  const {a,b}=heroModel();
+  const est=Math.min(d*a+b,zoneCap(r['戦域']));
+  return Math.round(est*10)/10;
+}
+
 function classStyle(c){
   if(!c)return'';
   if(c.includes('戦車'))return'tank';
@@ -265,7 +293,7 @@ function onAllianceChange(side){
   const FIXED_ROWS=20;
   let items=[];
   rankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科'],power:has?m:(r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)']),type:'ranker',measured:has});});
-  heroRankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科']||'—',power:has?m:r['1軍推定戦力(M)※参考値'],type:'hero',measured:has});});
+  heroRankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科']||'—',power:has?m:heroEstimate(r),type:'hero',measured:has});});
   let html=items.map(r=>`<div class="ranker-item${r.type==='hero'?' hero-only':''}"><span class="r-name">${r.name||'—'}</span><span class="r-class ${classStyle(r.class)}">${r.class||'—'}</span><span class="r-power">${r.power||'—'}</span></div>`).join('');
   for(let i=items.length;i<FIXED_ROWS;i++){
     html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span></div>`;

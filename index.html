@@ -266,7 +266,7 @@ function onAllianceChange(side){
   let items=[];
   rankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科'],power:has?m:(r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)']),type:'ranker',measured:has});});
   heroRankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科']||'—',power:has?m:r['1軍推定戦力(M)※参考値'],type:'hero',measured:has});});
-  let html=items.map(r=>`<div class="ranker-item${r.type==='hero'?' hero-only':''}"><span class="r-name">${r.name||'—'}</span><span class="r-class ${classStyle(r.class)}">${r.class||'—'}</span><span class="r-power">${r.power||'—'}${r.measured?'<sup title="実測値" style="color:#34d399;margin-left:2px">実</sup>':''}</span></div>`).join('');
+  let html=items.map(r=>`<div class="ranker-item${r.type==='hero'?' hero-only':''}"><span class="r-name">${r.name||'—'}</span><span class="r-class ${classStyle(r.class)}">${r.class||'—'}</span><span class="r-power">${r.power||'—'}</span></div>`).join('');
   for(let i=items.length;i<FIXED_ROWS;i++){
     html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span></div>`;
   }

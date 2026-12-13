@@ -101,6 +101,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .pred-detail{font-size:10px;color:#777;line-height:1.7}
 .pred-detail b{color:#aaa;font-weight:500}
 .pred-note{font-size:9px;color:#555;margin-top:6px;line-height:1.5}
+
+.srv-wrap{background:#161822;border:1px solid #2a2d3a;border-radius:12px;padding:14px;margin-bottom:12px}
+.srv-title{font-size:12px;color:#888;margin-bottom:10px;letter-spacing:.5px}
+.srv-scroll{overflow-x:auto}
+.srv-table{width:100%;border-collapse:collapse;font-size:12px;min-width:640px}
+.srv-table th{font-size:10px;color:#666;font-weight:500;text-align:right;padding:6px 8px;border-bottom:1px solid #2a2d3a;white-space:nowrap}
+.srv-table th:first-child,.srv-table td:first-child{text-align:left}
+.srv-table td{padding:7px 8px;border-bottom:1px solid #1e2130;text-align:right;color:#c8cad8;white-space:nowrap}
+.srv-table tr.me td{background:#14231a}
+.srv-table tr.me td:first-child{color:#5bb87a;font-weight:700}
+.srv-bar{display:inline-block;height:6px;border-radius:3px;background:#3b7dd8;vertical-align:middle;margin-left:6px;opacity:.8}
+.srv-sel{display:flex;gap:8px;margin-bottom:12px}
+.srv-sel select{flex:1;font-size:13px;padding:6px 8px;border-radius:6px;border:1px solid #333;background:#0f1117;color:#e8eaf0}
+.srv-cmp .cmp-row{margin-bottom:12px}
+.srv-cmp .cmp-lbl{font-size:10px;color:#666;text-align:center;margin-bottom:5px}
+.srv-cmp .cmp-bar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:#1a1d2a}
+.srv-cmp .cl{background:#1e3a5f;color:#5ba3f5;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:600;transition:width .4s}
+.srv-cmp .cr{background:#3d2a0a;color:#f5a623;display:flex;align-items:center;justify-content:flex-start;padding-left:6px;font-size:11px;font-weight:600;flex:1;border-left:2px solid #0f1117}
 </style>
 </head>
 <body>
@@ -114,6 +132,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
   <div class="tab-nav">
     <button class="tab-btn active" id="tabbtn-compare" onclick="switchTab('compare')">⚔️ 連盟比較</button>
     <button class="tab-btn" id="tabbtn-tier" onclick="switchTab('tier')">📊 Tier分析</button>
+    <button class="tab-btn" id="tabbtn-server" onclick="switchTab('server')">🌐 サーバー比較</button>
   </div>
   <div id="tab-compare">
   <div class="main-grid">
@@ -136,6 +155,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
     <div class="center-card">
       <div class="vs-badge"><span>VS</span></div>
+      <div id="vs-names" style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin:-8px 0 14px;gap:8px"></div>
       <div class="bar-section">
         <div class="bar-label">連盟戦力指数（精鋭の強さ）</div>
         <div class="bar-wrap" id="bw-power">
@@ -199,6 +219,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
   </div>
   </div><!-- /tab-compare -->
 
+  <div id="tab-server" style="display:none">
+    <div class="srv-wrap">
+      <div class="srv-title">戦域(サーバー)一覧 ― lastintel の戦域別データ(総戦力順)</div>
+      <div class="srv-scroll"><table class="srv-table" id="srv-table"><tbody><tr><td class="loading">データを読み込み中...</td></tr></tbody></table></div>
+    </div>
+    <div class="srv-wrap">
+      <div class="srv-title">2つの戦域を比較</div>
+      <div class="srv-sel">
+        <select id="srv-left" onchange="renderServerCompare()"></select>
+        <select id="srv-right" onchange="renderServerCompare()"></select>
+      </div>
+      <div class="srv-cmp" id="srv-cmp"></div>
+    </div>
+  </div>
+
   <div id="tab-tier" style="display:none">
     <div class="tier-wrap">
       <div class="tier-filter-row">
@@ -214,7 +249,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbxfOP2hKOiHpygv44npt7U88AetTS3AO7s8W9geocm9dfLp-L02XeTCQdzMCW8-ylEN/exec';
-let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[],heroTotal:[]};
+let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[],heroTotal:[],warzones:[]};
 let state={left:{zone:'',alliance:''},right:{zone:'',alliance:''}};
 
 async function fetchSheet(name){
@@ -224,17 +259,20 @@ async function fetchSheet(name){
 
 async function init(){
   try{
-    const[comp,rank,comp2,heroRank,coef,heroTotal]=await Promise.all([
+    const[comp,rank,comp2,heroRank,coef,heroTotal,warzones]=await Promise.all([
       fetchSheet('BI_連盟比較'),
       fetchSheet('BI_指揮官1軍推定'),
       fetchSheet('BI_連盟総合力'),
       fetchSheet('BI_指揮官1軍推定_英雄総'),
       fetchSheet('係数').catch(()=>[]),
-      fetchSheet('統合_英雄総戦力').catch(()=>[])
+      fetchSheet('統合_英雄総戦力').catch(()=>[]),
+      fetchSheet('JSON_戦域').catch(()=>[])
     ]);
     allData.coef=coef;
     allData.heroTotal=heroTotal;
+    allData.warzones=warzones;
     initTier();
+    initServer();
     allData.comparison=comp;
     allData.rankers=rank;
     allData.comprehensive=comp2;
@@ -382,13 +420,15 @@ function updateBars(){
   setBar('bl-members','br-members','bv-left-members','bv-right-members',lc2?lc2['連盟人数']:null,rc2?rc2['連盟人数']:null);
   setBar('bl-rankers','br-rankers','bv-left-rankers','bv-right-rankers',lc1?lc1['最強英雄RankIn']:null,rc1?rc1['最強英雄RankIn']:null);
   setBar('bl-hero','br-hero','bv-left-hero','bv-right-hero',lc1?lc1['英雄総RankIn']:null,rc1?rc1['英雄総RankIn']:null);
+  const vn=document.getElementById('vs-names');
+  vn.innerHTML=(la||ra)?`<span style="color:#5ba3f5">◀ ${esc(la||'—')}</span><span style="color:#f5a623">${esc(ra||'—')} ▶</span>`:'';
   renderTierCompare();
   renderPrediction();
 }
 
 // ===== タブ =====
 function switchTab(t){
-  ['compare','tier'].forEach(k=>{
+  ['compare','tier','server'].forEach(k=>{
     document.getElementById('tab-'+k).style.display=(k===t)?'':'none';
     document.getElementById('tabbtn-'+k).classList.toggle('active',k===t);
   });
@@ -483,6 +523,7 @@ function renderPrediction(){
   const lcomp=findComp(L.zone,L.alliance),rcomp=findComp(R.zone,R.alliance);
   const lc1=allData.comparison.find(r=>String(r['戦域'])===String(L.zone)&&r['連盟名']===L.alliance);
   const rc1=allData.comparison.find(r=>String(r['戦域'])===String(R.zone)&&r['連盟名']===R.alliance);
+  const ln=esc(L.alliance),rn=esc(R.alliance);
   const lt=tierScore(tierCounts(L.zone,L.alliance)),rt=tierScore(tierCounts(R.zone,R.alliance));
   const items=[
     {k:'idx',name:'連盟戦力指数',l:lcomp?Number(lcomp['連盟戦力指数']):0,r:rcomp?Number(rcomp['連盟戦力指数']):0},
@@ -496,17 +537,64 @@ function renderPrediction(){
     if(!(l>0)||!(r>0)){lines.push(`<b>${it.name}</b> データなし`);return;}
     const lr=Math.log(l/r);
     sum+=PRED_W[it.k]*lr;wsum+=PRED_W[it.k];
-    lines.push(`<b>${it.name}</b> ${it.l.toFixed(it.k==='idx'?1:0)} : ${it.r.toFixed(it.k==='idx'?1:0)}（${lr>=0?'左':'右'}が${Math.abs(Math.exp(lr)-1)*100>=1?(Math.abs(Math.exp(lr)-1)*100).toFixed(0)+'%':'わずかに'}上）`);
+    lines.push(`<b>${it.name}</b> ${it.l.toFixed(it.k==='idx'?1:0)} : ${it.r.toFixed(it.k==='idx'?1:0)}（<span style="color:${lr>=0?'#5ba3f5':'#f5a623'}">${lr>=0?ln:rn}</span>が${Math.abs(Math.exp(lr)-1)*100>=1?(Math.abs(Math.exp(lr)-1)*100).toFixed(0)+'%':'わずかに'}上）`);
   });
   if(!wsum){body.innerHTML='<div class="loading" style="padding:.5rem">比較できるデータがありません</div>';return;}
   const p=1/(1+Math.exp(-PRED_K*(sum/wsum)));
   const pct=Math.round(p*100);
-  const verdict=pct>=65?'左 優勢':pct>=55?'左 やや優勢':pct>45?'互角':pct>35?'右 やや優勢':'右 優勢';
+  const verdict=pct>=65?ln+' 優勢':pct>=55?ln+' やや優勢':pct>45?'互角':pct>35?rn+' やや優勢':rn+' 優勢';
   const color=pct>=55?'#5ba3f5':pct>45?'#aaa':'#f5a623';
-  body.innerHTML=`<div class="pred-bar"><div class="pl" style="width:${pct}%">${pct}%</div><div class="pr">${100-pct}%</div></div>
+  body.innerHTML=`<div class="pred-bar"><div class="pl" style="width:${pct}%">${pct>=22?ln+' ':''}${pct}%</div><div class="pr">${100-pct>=22?rn+' ':''}${100-pct}%</div></div>
     <div class="pred-verdict" style="color:${color}">${verdict}</div>
     <div class="pred-detail">${lines.join('<br>')}</div>
     <div class="pred-note">※実績で校正していない目安です。参加人数・参加時間帯・兵科の相性・個人の実力差は反映していません。</div>`;
+}
+
+// ===== サーバー(戦域)比較 =====
+const MY_ZONE=720;
+function srvRows(){
+  return (allData.warzones||[]).filter(r=>r['serverId']).map(r=>{
+    const z=r['serverId'];
+    const tc=tierCounts_zone(z);
+    return {zone:Number(z),rank:Number(r['rank']),power:Number(r['topPower'])||0,hero:Number(r['topHeroPower'])||0,army:Number(r['topArmyPower'])||0,kills:Number(r['topKills'])||0,active:Number(r['activePct'])||0,t13:tc[0]+tc[1]+tc[2],t1:tc[0]};
+  }).sort((a,b)=>b.power-a.power);
+}
+function tierCounts_zone(zone){
+  const c=[0,0,0,0,0,0];
+  (allData.heroTotal||[]).forEach(r=>{if(String(r['戦域番号'])===String(zone)&&Number(r['戦力'])>0)c[tierOf(r['戦力'])]++;});
+  return c;
+}
+const fmtB=v=>(v/1e9).toFixed(2)+'B';
+function initServer(){
+  const rows=srvRows();
+  const tb=document.getElementById('srv-table');
+  if(!rows.length){tb.innerHTML='<tbody><tr><td class="loading">JSON_戦域 のデータがありません(importLastIntel を実行してください)</td></tr></tbody>';return;}
+  const mx=Math.max(...rows.map(r=>r.power));
+  tb.innerHTML='<thead><tr><th>戦域</th><th>総戦力</th><th>英雄戦力</th><th>部隊戦力</th><th>撃破数</th><th>活動率</th><th>世界順位</th><th>Tier1〜3人数</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr class="${r.zone===MY_ZONE?'me':''}"><td>${r.zone}${r.zone===MY_ZONE?' ★':''}</td><td>${fmtB(r.power)}<span class="srv-bar" style="width:${Math.round(r.power/mx*60)}px"></span></td><td>${fmtB(r.hero)}</td><td>${fmtB(r.army)}</td><td>${fmtB(r.kills)}</td><td>${r.active}%</td><td>${r.rank}位</td><td>${r.t13}人</td></tr>`).join('')+'</tbody>';
+  ['srv-left','srv-right'].forEach((id,i)=>{
+    const sel=document.getElementById(id);
+    sel.innerHTML=rows.map(r=>`<option value="${r.zone}">${r.zone}戦域</option>`).join('');
+  });
+  const zs=rows.map(r=>r.zone);
+  document.getElementById('srv-left').value=zs.includes(MY_ZONE)?MY_ZONE:zs[0];
+  const other=zs.find(z=>z!==Number(document.getElementById('srv-left').value));
+  document.getElementById('srv-right').value=other;
+  renderServerCompare();
+}
+function renderServerCompare(){
+  const rows=srvRows();
+  const l=rows.find(r=>String(r.zone)===document.getElementById('srv-left').value);
+  const r=rows.find(r=>String(r.zone)===document.getElementById('srv-right').value);
+  const box=document.getElementById('srv-cmp');
+  if(!l||!r){box.innerHTML='';return;}
+  const row=(lbl,a,b,f)=>{
+    const t=(a+b)||1,p=Math.round(a/t*100);
+    return `<div class="cmp-row"><div class="cmp-lbl">${lbl}</div><div class="cmp-bar"><div class="cl" style="width:${p}%">${f(a)}</div><div class="cr">${f(b)}</div></div></div>`;
+  };
+  box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:10px"><span style="color:#5ba3f5">◀ ${l.zone}戦域</span><span style="color:#f5a623">${r.zone}戦域 ▶</span></div>`+
+    row('総戦力',l.power,r.power,fmtB)+row('英雄戦力',l.hero,r.hero,fmtB)+row('部隊戦力',l.army,r.army,fmtB)+
+    row('撃破数',l.kills,r.kills,fmtB)+row('活動率',l.active,r.active,v=>v+'%')+row('Tier1〜3人数(英雄総TOP200内)',l.t13,r.t13,v=>v+'人');
 }
 
 init();

@@ -71,6 +71,36 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .bar-val-left{font-size:11px;font-weight:600;color:#5ba3f5;white-space:nowrap}
 .bar-val-right{font-size:11px;font-weight:600;color:#f5a623;white-space:nowrap}
 .bar-center{width:2px;background:#0f1117;flex-shrink:0;height:100%}
+
+.tab-nav{display:flex;gap:8px;margin-bottom:14px}
+.tab-btn{font-size:13px;padding:7px 16px;border-radius:8px;border:1px solid #2a2d3a;background:#161822;color:#888;cursor:pointer}
+.tab-btn.active{background:#1e3a5f;border-color:#3b7dd8;color:#5ba3f5;font-weight:600}
+.tier-wrap{background:#161822;border:1px solid #2a2d3a;border-radius:12px;padding:14px}
+.tier-filter-row{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tier-filter-row select{font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid #333;background:#0f1117;color:#e8eaf0}
+.tier-total{font-size:11px;color:#666}
+.tier-block{border:1px solid #2a2d3a;border-radius:8px;margin-bottom:8px;overflow:hidden}
+.tier-block summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:600;background:#1a1d2a;list-style:none}
+.tier-block summary .cnt{color:#888;font-weight:500;font-size:12px;margin-left:6px}
+.tier-row{display:grid;grid-template-columns:44px 64px 1fr 64px;gap:6px;padding:4px 12px;font-size:12px;border-top:1px solid #1e2130}
+.tier-row .z{color:#666}.tier-row .a{color:#8aa}.tier-row .n{color:#c8cad8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tier-row .v{text-align:right;color:#a78bfa;font-weight:600}
+.t1{color:#ff6b6b}.t2{color:#f5a623}.t3{color:#e8d44d}.t4{color:#5bb87a}.t5{color:#5ba3f5}.t6{color:#888}
+.tbar-row{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;align-items:center;margin-bottom:5px;font-size:10px;color:#777}
+.tbar-row .lbl{text-align:center}
+.tbar{height:16px;background:#1a1d2a;border-radius:4px;position:relative;display:flex}
+.tbar.l{justify-content:flex-end}
+.tbar i{display:block;height:100%;opacity:.75}
+.tbar span{position:absolute;top:0;font-size:10px;line-height:16px;color:#e8eaf0;padding:0 5px}
+.tbar.l span{left:0}.tbar.r span{right:0}
+.pred{margin-top:6px;padding-top:14px;border-top:1px solid #2a2d3a}
+.pred-title{font-size:10px;color:#666;text-align:center;letter-spacing:1px;margin-bottom:8px}
+.pred-bar{display:flex;height:30px;border-radius:6px;overflow:hidden;font-size:13px;font-weight:700}
+.pred-bar .pl{background:#1e3a5f;color:#5ba3f5;display:flex;align-items:center;justify-content:flex-start;padding-left:8px;transition:width .5s}
+.pred-bar .pr{background:#3d2a0a;color:#f5a623;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;flex:1}
+.pred-verdict{text-align:center;font-size:14px;font-weight:700;margin:8px 0 6px}
+.pred-detail{font-size:10px;color:#777;line-height:1.7}
+.pred-detail b{color:#aaa;font-weight:500}
+.pred-note{font-size:9px;color:#555;margin-top:6px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -81,6 +111,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
     <span class="badge2">ラストウォー</span>
     <span class="update" id="update-time">読み込み中...</span>
   </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" id="tabbtn-compare" onclick="switchTab('compare')">⚔️ 連盟比較</button>
+    <button class="tab-btn" id="tabbtn-tier" onclick="switchTab('tier')">📊 Tier分析</button>
+  </div>
+  <div id="tab-compare">
   <div class="main-grid">
     <div class="side-card left">
       <div class="side-header">
@@ -133,6 +168,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
           <div class="bar-right amber" id="br-hero" style="width:50%"><span class="bar-val-right" id="bv-right-hero">—</span></div>
         </div>
       </div>
+      <div class="bar-section">
+        <div class="bar-label">Tier別人数（英雄総TOP200内）</div>
+        <div id="tier-compare-bars"></div>
+      </div>
+      <div class="pred" id="pred-box">
+        <div class="pred-title">勝敗想定（目安）</div>
+        <div id="pred-body"><div class="loading" style="padding:.5rem">両側の連盟を選ぶと表示されます</div></div>
+      </div>
     </div>
 
     <div class="side-card right">
@@ -154,11 +197,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
       </div>
     </div>
   </div>
+  </div><!-- /tab-compare -->
+
+  <div id="tab-tier" style="display:none">
+    <div class="tier-wrap">
+      <div class="tier-filter-row">
+        <select id="tier-zone-filter" onchange="onTierZoneChange()"><option value="">全戦域</option></select>
+        <select id="tier-alliance-filter" onchange="renderTier()"><option value="">全連盟</option></select>
+        <span class="tier-total" id="tier-total"></span>
+      </div>
+      <div id="tier-list"><div class="loading">データを読み込み中...</div></div>
+      <div class="pred-note" style="margin-top:8px">Tierは英雄総戦力ランキング(各戦域上位200人・全戦域まとめて)の上位%で区分:Tier1=2% / Tier2=10% / Tier3=30% / Tier4=60% / Tier5=80% / Tier6=それ以下</div>
+    </div>
+  </div>
 </div>
 
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbxfOP2hKOiHpygv44npt7U88AetTS3AO7s8W9geocm9dfLp-L02XeTCQdzMCW8-ylEN/exec';
-let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[]};
+let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[],heroTotal:[]};
 let state={left:{zone:'',alliance:''},right:{zone:'',alliance:''}};
 
 async function fetchSheet(name){
@@ -168,14 +224,17 @@ async function fetchSheet(name){
 
 async function init(){
   try{
-    const[comp,rank,comp2,heroRank,coef]=await Promise.all([
+    const[comp,rank,comp2,heroRank,coef,heroTotal]=await Promise.all([
       fetchSheet('BI_連盟比較'),
       fetchSheet('BI_指揮官1軍推定'),
       fetchSheet('BI_連盟総合力'),
       fetchSheet('BI_指揮官1軍推定_英雄総'),
-      fetchSheet('係数').catch(()=>[])
+      fetchSheet('係数').catch(()=>[]),
+      fetchSheet('統合_英雄総戦力').catch(()=>[])
     ]);
     allData.coef=coef;
+    allData.heroTotal=heroTotal;
+    initTier();
     allData.comparison=comp;
     allData.rankers=rank;
     allData.comprehensive=comp2;
@@ -323,6 +382,131 @@ function updateBars(){
   setBar('bl-members','br-members','bv-left-members','bv-right-members',lc2?lc2['連盟人数']:null,rc2?rc2['連盟人数']:null);
   setBar('bl-rankers','br-rankers','bv-left-rankers','bv-right-rankers',lc1?lc1['最強英雄RankIn']:null,rc1?rc1['最強英雄RankIn']:null);
   setBar('bl-hero','br-hero','bv-left-hero','bv-right-hero',lc1?lc1['英雄総RankIn']:null,rc1?rc1['英雄総RankIn']:null);
+  renderTierCompare();
+  renderPrediction();
+}
+
+// ===== タブ =====
+function switchTab(t){
+  ['compare','tier'].forEach(k=>{
+    document.getElementById('tab-'+k).style.display=(k===t)?'':'none';
+    document.getElementById('tabbtn-'+k).classList.toggle('active',k===t);
+  });
+}
+
+// ===== Tier =====
+const TIER_PCT=[0.02,0.10,0.30,0.60,0.80];           // Tier1..5 の上位割合。残りがTier6
+const TIER_COLOR=['#ff6b6b','#f5a623','#e8d44d','#5bb87a','#5ba3f5','#888'];
+const TIER_WEIGHT=[6,5,4,3,2,1];
+let tierThr=[];                                      // 各Tierの下限(戦力そのままの値)
+function tierPrepare(){
+  const vals=(allData.heroTotal||[]).map(r=>Number(r['戦力'])).filter(v=>v>0).sort((a,b)=>b-a);
+  tierThr=[];
+  if(!vals.length)return;
+  TIER_PCT.forEach(p=>{tierThr.push(vals[Math.min(vals.length-1,Math.max(0,Math.ceil(vals.length*p)-1))]);});
+}
+function tierOf(v){
+  v=Number(v);
+  for(let i=0;i<tierThr.length;i++){if(v>=tierThr[i])return i;}
+  return 5;
+}
+function tierLabel(i){
+  const m=v=>(v/1e6).toFixed(1)+'M';
+  const pct=['上位2%','上位10%','上位30%','上位60%','上位80%'];
+  return i<5?`Tier${i+1} (${pct[i]}・${m(tierThr[i])}以上)`:`Tier6 (${m(tierThr[4])}未満)`;
+}
+function tierCounts(zone,tag){
+  const c=[0,0,0,0,0,0];
+  (allData.heroTotal||[]).forEach(r=>{
+    if(String(r['戦域番号'])===String(zone)&&r['連盟コード']===tag&&Number(r['戦力'])>0)c[tierOf(r['戦力'])]++;
+  });
+  return c;
+}
+function tierScore(c){return c.reduce((s,n,i)=>s+n*TIER_WEIGHT[i],0);}
+
+function initTier(){
+  tierPrepare();
+  const zones=[...new Set((allData.heroTotal||[]).map(r=>r['戦域番号']).filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
+  const zs=document.getElementById('tier-zone-filter');
+  zones.forEach(z=>{const o=document.createElement('option');o.value=z;o.textContent=z+'戦域';zs.appendChild(o);});
+  onTierZoneChange();
+}
+function onTierZoneChange(){
+  const z=document.getElementById('tier-zone-filter').value;
+  const as=document.getElementById('tier-alliance-filter');
+  as.innerHTML='<option value="">全連盟</option>';
+  const tags=[...new Set((allData.heroTotal||[]).filter(r=>!z||String(r['戦域番号'])===String(z)).map(r=>r['連盟コード']).filter(Boolean))].sort();
+  tags.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;as.appendChild(o);});
+  renderTier();
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function renderTier(){
+  const z=document.getElementById('tier-zone-filter').value;
+  const a=document.getElementById('tier-alliance-filter').value;
+  const rows=(allData.heroTotal||[]).filter(r=>Number(r['戦力'])>0&&(!z||String(r['戦域番号'])===String(z))&&(!a||r['連盟コード']===a));
+  const g=[[],[],[],[],[],[]];
+  rows.forEach(r=>g[tierOf(r['戦力'])].push(r));
+  document.getElementById('tier-total').textContent=rows.length+'人';
+  if(!rows.length){document.getElementById('tier-list').innerHTML='<div class="loading">データなし</div>';return;}
+  document.getElementById('tier-list').innerHTML=g.map((list,i)=>{
+    list.sort((x,y)=>y['戦力']-x['戦力']);
+    const body=list.map(r=>`<div class="tier-row"><span class="z">${esc(r['戦域番号'])}</span><span class="a">${esc(r['連盟コード'])}</span><span class="n">${esc(r['指揮官名'])}</span><span class="v">${(r['戦力']/1e6).toFixed(1)}M</span></div>`).join('');
+    return `<details class="tier-block"${i<3?' open':''}><summary class="t${i+1}">${tierLabel(i)}<span class="cnt">${list.length}人</span></summary>${body||'<div class="loading">該当なし</div>'}</details>`;
+  }).join('');
+}
+
+// ===== 比較画面: Tier人数バー =====
+function renderTierCompare(){
+  const box=document.getElementById('tier-compare-bars');
+  const L=state.left,R=state.right;
+  if(!L.alliance||!R.alliance||!tierThr.length){box.innerHTML='';return;}
+  const lc=tierCounts(L.zone,L.alliance),rc=tierCounts(R.zone,R.alliance);
+  const mx=Math.max(1,...lc,...rc);
+  box.innerHTML=lc.map((n,i)=>`<div class="tbar-row">
+    <div class="tbar l"><i style="width:${n/mx*100}%;background:${TIER_COLOR[i]}"></i><span>${n}</span></div>
+    <div class="lbl t${i+1}">T${i+1}</div>
+    <div class="tbar r"><i style="width:${rc[i]/mx*100}%;background:${TIER_COLOR[i]}"></i><span>${rc[i]}</span></div></div>`).join('');
+}
+
+// ===== 勝敗想定 =====
+// 指標ごとの ln(左/右) を重み付けして合算 → ロジスティックで勝率に変換（実績で未校正の目安）
+const PRED_K=3;
+const PRED_W={idx:0.45,tier:0.35,rank:0.20};
+function findComp(zone,tag){
+  const a=allData.comprehensive||[];
+  return a.find(r=>String(r['戦域'])===String(zone)&&r['連盟タグ']===tag)||a.find(r=>r['連盟タグ']===tag);
+}
+function renderPrediction(){
+  const body=document.getElementById('pred-body');
+  const L=state.left,R=state.right;
+  if(!L.alliance||!R.alliance){body.innerHTML='<div class="loading" style="padding:.5rem">両側の連盟を選ぶと表示されます</div>';return;}
+  const lcomp=findComp(L.zone,L.alliance),rcomp=findComp(R.zone,R.alliance);
+  const lc1=allData.comparison.find(r=>String(r['戦域'])===String(L.zone)&&r['連盟名']===L.alliance);
+  const rc1=allData.comparison.find(r=>String(r['戦域'])===String(R.zone)&&r['連盟名']===R.alliance);
+  const lt=tierScore(tierCounts(L.zone,L.alliance)),rt=tierScore(tierCounts(R.zone,R.alliance));
+  const items=[
+    {k:'idx',name:'連盟戦力指数',l:lcomp?Number(lcomp['連盟戦力指数']):0,r:rcomp?Number(rcomp['連盟戦力指数']):0},
+    {k:'tier',name:'Tier加重スコア',l:lt,r:rt},
+    {k:'rank',name:'最強英雄ランクイン人数',l:lc1?Number(lc1['最強英雄RankIn']):0,r:rc1?Number(rc1['最強英雄RankIn']):0}
+  ];
+  let sum=0,wsum=0;const lines=[];
+  items.forEach(it=>{
+    // 片方が0のときは+1して比を取る(ランクイン0人など)
+    const l=it.l>0||it.r>0?it.l+(it.k==='rank'?1:0):0,r=it.l>0||it.r>0?it.r+(it.k==='rank'?1:0):0;
+    if(!(l>0)||!(r>0)){lines.push(`<b>${it.name}</b> データなし`);return;}
+    const lr=Math.log(l/r);
+    sum+=PRED_W[it.k]*lr;wsum+=PRED_W[it.k];
+    lines.push(`<b>${it.name}</b> ${it.l.toFixed(it.k==='idx'?1:0)} : ${it.r.toFixed(it.k==='idx'?1:0)}（${lr>=0?'左':'右'}が${Math.abs(Math.exp(lr)-1)*100>=1?(Math.abs(Math.exp(lr)-1)*100).toFixed(0)+'%':'わずかに'}上）`);
+  });
+  if(!wsum){body.innerHTML='<div class="loading" style="padding:.5rem">比較できるデータがありません</div>';return;}
+  const p=1/(1+Math.exp(-PRED_K*(sum/wsum)));
+  const pct=Math.round(p*100);
+  const verdict=pct>=65?'左 優勢':pct>=55?'左 やや優勢':pct>45?'互角':pct>35?'右 やや優勢':'右 優勢';
+  const color=pct>=55?'#5ba3f5':pct>45?'#aaa':'#f5a623';
+  body.innerHTML=`<div class="pred-bar"><div class="pl" style="width:${pct}%">${pct}%</div><div class="pr">${100-pct}%</div></div>
+    <div class="pred-verdict" style="color:${color}">${verdict}</div>
+    <div class="pred-detail">${lines.join('<br>')}</div>
+    <div class="pred-note">※実績で校正していない目安です。参加人数・参加時間帯・兵科の相性・個人の実力差は反映していません。</div>`;
 }
 
 init();

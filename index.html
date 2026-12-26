@@ -358,6 +358,9 @@ function zoneCap(z){
   return zoneCapCache[k]=m;
 }
 function heroEstimate(r){
+  // シート側で「係数」V2・W2と戦域別上限を適用済みの推定値を優先する
+  const sheetEst=Number(r['1軍推定戦力(M)※参考値']);
+  if(sheetEst>0)return sheetEst;
   const d=Number(r['英雄総戦力(M)']);
   if(!(d>0))return r['1軍推定戦力(M)※参考値'];
   const {a,b}=heroModel();

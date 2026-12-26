@@ -43,10 +43,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .ranker-list-body::-webkit-scrollbar{width:4px}
 .ranker-list-body::-webkit-scrollbar-track{background:#161822}
 .ranker-list-body::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
-.r-header{display:grid;grid-template-columns:minmax(0,1fr) 52px 48px 48px;gap:4px;padding:0 0 5px;font-size:10px;color:#555;border-bottom:1px solid #2a2d3a;margin-bottom:4px}
+.r-header{display:grid;grid-template-columns:minmax(0,1fr) 52px 46px 52px;gap:4px;padding:0 0 5px;font-size:10px;color:#555;border-bottom:1px solid #2a2d3a;margin-bottom:4px}
 .r-header span:nth-child(2){text-align:center}
 .r-header span:nth-child(3),.r-header span:nth-child(4){text-align:right}
-.ranker-item{display:grid;grid-template-columns:minmax(0,1fr) 52px 48px 48px;gap:4px;padding:5px 0;border-bottom:1px solid #1e2130;font-size:12px;min-height:26px;align-items:center}
+.ranker-item{display:grid;grid-template-columns:minmax(0,1fr) 52px 46px 52px;gap:4px;padding:5px 0;border-bottom:1px solid #1e2130;font-size:12px;min-height:26px;align-items:center}
 .ranker-item:last-child{border-bottom:none}
 .r-name{color:#c8cad8;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .r-class{color:#666;text-align:center;white-space:nowrap}
@@ -54,7 +54,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .r-class.air{color:#5bb87a}
 .r-class.rocket{color:#f5a623}
 .r-power{text-align:right;font-weight:600;color:#a78bfa}
-.r-army{text-align:right;font-weight:600;color:#e8eaf0}
+.r-rest{text-align:right;font-weight:600;color:#e8eaf0}
 .r-sub{display:block;font-size:10px;font-weight:400;color:#888;margin-top:1px;white-space:normal}
 .r-note{font-size:10px;color:#888;line-height:1.6;padding:8px 14px;border-top:1px solid #2a2d3a}
 .ranker-item.hero-only{background:#1a1d2a;opacity:0.8}
@@ -165,7 +165,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
       <div class="ranker-list">
         <div class="ranker-list-header">
-          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>兵士</span></div>
+          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>戦力−兵士</span></div>
         </div>
         <div class="ranker-list-body" id="left-rankers"><div class="loading">連盟を選択してください</div></div>
         <div class="r-note" id="left-note" hidden></div>
@@ -231,7 +231,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
       <div class="sol" id="right-soldier"><div class="loading" style="padding:.5rem">連盟を選ぶと兵士の推移が表示されます</div></div>
       <div class="ranker-list">
         <div class="ranker-list-header">
-          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>兵士</span></div>
+          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>戦力−兵士</span></div>
         </div>
         <div class="ranker-list-body" id="right-rankers"><div class="loading">連盟を選択してください</div></div>
         <div class="r-note" id="right-note" hidden></div>
@@ -455,14 +455,14 @@ function knownArmyCount(zone,alliance){
 const fmtM=v=>Number(v)>0?(v/1e6).toFixed(1):'—';
 function commanderRow(it,alliance){
   const c=it.c,moved=c&&String(c['連盟コード'])!==alliance;
-  const sub=c?`総 ${fmtM(c['総戦力'])}・英雄 ${fmtM(c['英雄戦力'])}${moved?`・今は${esc(c['連盟コード']||'無所属')}`:''}`:'';
-  return `<div class="ranker-item${it.type==='hero'?' hero-only':''}"><span class="r-name" title="${esc(it.name)}">${esc(it.name||'—')}${sub?`<span class="r-sub">${sub}</span>`:''}</span><span class="r-class ${classStyle(it.class)}">${esc(it.class||'—')}</span><span class="r-power">${esc(it.power||'—')}</span><span class="r-army">${c?fmtM(c['部隊戦力']):'—'}</span></div>`;
+  const sub=c?`兵士 ${fmtM(c['部隊戦力'])}・英雄 ${fmtM(c['英雄戦力'])}${moved?`・今は${esc(c['連盟コード']||'無所属')}`:''}`:'';
+  return `<div class="ranker-item${it.type==='hero'?' hero-only':''}"><span class="r-name" title="${esc(it.name)}">${esc(it.name||'—')}${sub?`<span class="r-sub">${sub}</span>`:''}</span><span class="r-class ${classStyle(it.class)}">${esc(it.class||'—')}</span><span class="r-power">${esc(it.power||'—')}</span><span class="r-rest">${c&&Number(c['部隊戦力'])>0?fmtM(c['総戦力']-c['部隊戦力']):'—'}</span></div>`;
 }
 function renderCommanderNote(side,zone,alliance){
   const el=document.getElementById(side+'-note');
   el.hidden=!allData.commanders.length;
   const comp=findComp(zone,alliance),total=comp?Number(comp['連盟人数']):0;
-  el.textContent=`単位はM。兵士戦力が分かるのは${total?`連盟員${total}人中`:''}${knownArmyCount(zone,alliance)}人です。ほかの連盟員は、lastintelに記録がないため出ていません。「—」は記録がないか、名前が一致しない人です。`;
+  el.textContent=`単位はM。「戦力−兵士」は総戦力から兵士戦力を引いた値です。兵士戦力が分かるのは${total?`連盟員${total}人中`:''}${knownArmyCount(zone,alliance)}人です。ほかの連盟員は、lastintelに記録がないため出ていません。「—」は記録がないか、名前が一致しない人です。`;
 }
 
 function onAllianceChange(side){
@@ -482,7 +482,7 @@ function onAllianceChange(side){
   const items=commanderItems(zone,alliance);
   let html=items.map(it=>commanderRow(it,alliance)).join('');
   for(let i=items.length;i<FIXED_ROWS;i++){
-    html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span><span class="r-army"></span></div>`;
+    html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span><span class="r-rest"></span></div>`;
   }
   cont.innerHTML=html||'<div class="loading">ランカーデータなし</div>';
   renderCommanderNote(side,zone,alliance);

@@ -77,7 +77,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .tab-nav{display:flex;gap:8px;margin-bottom:14px}
 .tab-btn{font-size:13px;padding:7px 16px;border-radius:8px;border:1px solid #2a2d3a;background:#161822;color:#888;cursor:pointer}
 .tab-btn.active{background:#1e3a5f;border-color:#3b7dd8;color:#5ba3f5;font-weight:600}
-@media(max-width:600px){.tab-nav{gap:6px}.tab-btn{flex:1 1 auto;font-size:12px;padding:10px 4px;white-space:nowrap}}
+@media(max-width:600px){.tab-nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tab-btn{font-size:12px;padding:10px 4px;white-space:nowrap}}
 .tier-wrap{background:#161822;border:1px solid #2a2d3a;border-radius:12px;padding:14px}
 .tier-filter-row{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .tier-filter-row select{font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid #333;background:#0f1117;color:#e8eaf0}
@@ -142,6 +142,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .srv-cmp .cmp-bar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:#1a1d2a}
 .srv-cmp .cl{background:#1e3a5f;color:#5ba3f5;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:600;transition:width .4s}
 .srv-cmp .cr{background:#3d2a0a;color:#f5a623;display:flex;align-items:center;justify-content:flex-start;padding-left:6px;font-size:11px;font-weight:600;flex:1;border-left:2px solid #0f1117}
+.cs-pick{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;margin-bottom:8px}
+.cs-pick select{min-width:0;width:100%;min-height:44px;padding:0 10px;font-size:16px;border-radius:8px;border:1px solid #333;background:#0f1117;color:#e8eaf0}
+@media(max-width:600px){.cs-pick{grid-template-columns:1fr 1fr}.cs-pick select:last-child{grid-column:1/-1}}
+.cs-input{width:100%;min-height:44px;padding:0 14px;font-size:16px;border-radius:8px;border:1px solid #333;background:#0f1117;color:#e8eaf0}
+.cs-item{display:grid;grid-template-columns:44px 52px minmax(0,1fr) 48px 64px;gap:6px;align-items:center;width:100%;min-height:44px;padding:0 4px;font:inherit;font-size:13px;text-align:left;color:#c8cad8;background:none;border:0;border-bottom:1px solid #1e2130;cursor:pointer}
+.cs-item:hover,.cs-item:focus-visible{background:#1a1d2a}
+.cs-item .z{color:#888}.cs-item .a{color:#8aa}.cs-item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-item .v{text-align:right;color:#a78bfa;font-weight:600}
+.cs-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cs-head h2{font-size:20px}.cs-head span{font-size:13px;color:#999}.cs-head b{font-size:14px;margin-left:auto}
+.cs-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.cs-stats div{background:#0f1117;border:1px solid #2a2d3a;border-radius:8px;padding:10px}
+.cs-stats small{display:block;font-size:11px;color:#999;margin-bottom:3px}.cs-stats strong{font-size:16px}
+@media(max-width:600px){.cs-stats{grid-template-columns:1fr 1fr}}
+.cs-seg{display:flex;gap:6px;margin-bottom:10px}
+.cs-seg button{flex:1;min-height:40px;font-size:13px;border-radius:8px;border:1px solid #2a2d3a;background:#0f1117;color:#999;cursor:pointer}
+.cs-seg button.on{background:#1e3a5f;border-color:#3b7dd8;color:#5ba3f5;font-weight:600}
+.cs-sum{font-size:13px;color:#c8cad8;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -156,6 +173,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
     <button class="tab-btn active" id="tabbtn-compare" onclick="switchTab('compare')">⚔️ 連盟比較</button>
     <button class="tab-btn" id="tabbtn-tier" onclick="switchTab('tier')">📊 Tier分析</button>
     <button class="tab-btn" id="tabbtn-server" onclick="switchTab('server')">🌐 サーバー比較</button>
+    <button class="tab-btn" id="tabbtn-search" onclick="switchTab('search')">🔍 指揮官検索</button>
   </div>
   <div id="tab-compare">
   <div class="main-grid">
@@ -265,6 +283,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
     </div>
   </div>
 
+  <div id="tab-search" style="display:none">
+    <div class="srv-wrap">
+      <div class="cs-pick">
+        <select id="cs-zone" aria-label="戦域" onchange="csZone()"></select>
+        <select id="cs-tag" aria-label="連盟" onchange="csTag()"></select>
+        <select id="cs-name" aria-label="指揮官" onchange="csPick()"></select>
+      </div>
+      <input type="search" id="cs-input" class="cs-input" placeholder="名前で検索" aria-label="指揮官名" autocomplete="off" oninput="csSearch()">
+      <div id="cs-list"></div>
+    </div>
+    <div class="srv-wrap" id="cs-card" hidden></div>
+  </div>
+
   <div id="tab-tier" style="display:none">
     <div class="tier-wrap">
       <div class="tier-filter-row">
@@ -305,6 +336,7 @@ async function init(){
     allData.commanders=Array.isArray(commanders)?commanders:[];
     initTier();
     initServer();
+    csInit();
     allData.comparison=comp;
     allData.rankers=rank;
     allData.comprehensive=comp2;
@@ -514,7 +546,7 @@ function updateBars(){
 
 // ===== タブ =====
 function switchTab(t){
-  ['compare','tier','server'].forEach(k=>{
+  ['compare','tier','server','search'].forEach(k=>{
     document.getElementById('tab-'+k).style.display=(k===t)?'':'none';
     document.getElementById('tabbtn-'+k).classList.toggle('active',k===t);
   });
@@ -676,7 +708,8 @@ function onSoldierToggle(el){
   });
   localStorage.setItem('lw_soldier_open',el.open?'1':'');
 }
-function drawSoldierChart(plot,pts,max){
+const SOL_CHART={axis:(v,d)=>(v/1e9).toFixed(d)+'B',val:v=>fmtB(v),label:'兵士戦力の過去7日間の推移',peak:'過去最大',tickDays:1};
+function drawSoldierChart(plot,pts,max,o=SOL_CHART){
   const W=plot.clientWidth||390,H=150,L=40,R=8,T=18,B=18;
   const t0=pts[0].t,t1=pts[pts.length-1].t;
   const low=Math.min(...pts.map(p=>p.v));
@@ -687,13 +720,13 @@ function drawSoldierChart(plot,pts,max){
   const x=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   const digits=step<1e7?3:step<1e8?2:1;
   let grid='';
-  for(let v=lo;v<=max;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2d3a"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end">${(v/1e9).toFixed(digits)}B</text>`;
+  for(let v=lo;v<=max;v+=step)grid+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2d3a"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end">${o.axis(v,digits)}</text>`;
   const DAY=86400000,JST=9*3600000;
-  for(let d=Math.ceil((t0+JST)/DAY)*DAY-JST;d<=t1;d+=DAY)if(x(d)<W-R-10)grid+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-B}" y2="${H-B+3}" stroke="#555"/><text x="${x(d)}" y="${H-4}" text-anchor="middle">${jstDay(d)}</text>`;
+  for(let d=Math.ceil((t0+JST)/DAY)*DAY-JST;d<=t1;d+=DAY*o.tickDays)if(x(d)<W-R-10)grid+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-B}" y2="${H-B+3}" stroke="#555"/><text x="${x(d)}" y="${H-4}" text-anchor="middle">${jstDay(d)}</text>`;
   const line=pts.map((p,i)=>(i?'L':'M')+x(p.t).toFixed(1)+' '+y(p.v).toFixed(1)).join('');
   const end=pts[pts.length-1];
-  plot.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="兵士戦力の過去7日間の推移。左右キーで各時点の値を表示">${grid}
-    <line x1="${L}" x2="${W-R}" y1="${y(max)}" y2="${y(max)}" stroke="#999" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L}" y="${y(max)-5}" style="fill:#aaa">過去最大 ${fmtB(max)}</text>
+  plot.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" tabindex="0" role="img" aria-label="${o.label}。左右キーで各時点の値を表示">${grid}
+    <line x1="${L}" x2="${W-R}" y1="${y(max)}" y2="${y(max)}" stroke="#999" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L}" y="${y(max)-5}" style="fill:#aaa">${o.peak} ${o.val(max)}</text>
     <path d="${line}" fill="none" stroke="#d4851a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="cross" y1="${T}" y2="${H-B}" stroke="#777" visibility="hidden"/>
     <circle class="dot" cx="${x(end.t)}" cy="${y(end.v)}" r="4" fill="#d4851a" stroke="#161822" stroke-width="2"/></svg><div class="sol-tip" hidden></div>`;
@@ -704,7 +737,7 @@ function drawSoldierChart(plot,pts,max){
     const p=pts[cur],px=x(p.t);
     cross.setAttribute('x1',px);cross.setAttribute('x2',px);cross.setAttribute('visibility','visible');
     dot.setAttribute('cx',px);dot.setAttribute('cy',y(p.v));
-    tip.innerHTML=`<b>${fmtB(p.v)}（最大比 ${dropText(p.v,max)}）</b>${jstTime(p.t)}`;
+    tip.innerHTML=`<b>${o.val(p.v)}（最大比 ${dropText(p.v,max)}）</b>${jstTime(p.t)}`;
     tip.hidden=false;
     const half=tip.offsetWidth/2;
     tip.style.left=Math.max(half,Math.min(W-half,px))+'px';
@@ -738,6 +771,99 @@ function drawSoldierChart(plot,pts,max){
     if(w&&w!==width){width=w;renderSoldier(side);}
   }).observe(el);
 });
+
+// ===== 指揮官検索 =====
+let csHits=[],csCur=null,csKey='net';
+const CS_SERIES={net:'戦力−兵士',army:'兵士',total:'総戦力'};
+const csHistory={};
+function csSearch(){
+  const q=looseName(document.getElementById('cs-input').value);
+  csHits=q?allData.commanders.map(c=>({c,k:looseName(c['指揮官名'])})).filter(x=>x.k.includes(q))
+    .sort((x,y)=>(y.k===q)-(x.k===q)||y.k.startsWith(q)-x.k.startsWith(q)||y.c['総戦力']-x.c['総戦力']).slice(0,20).map(x=>x.c):[];
+  document.getElementById('cs-list').innerHTML=!q?'':csHits.length?csHits.map((c,i)=>{
+    const v=csNet(c),t=tierOf(v);
+    return `<button class="cs-item" onclick="csSelect(${i})"><span class="z">${esc(c['戦域'])}</span><span class="a">${esc(c['連盟コード']||'—')}</span><span class="n"><bdi>${esc(c['指揮官名'])}</bdi></span><span class="t${t+1}">Tier${t+1}</span><span class="v">${v?fmtM(v)+'M':'—'}</span></button>`;
+  }).join(''):'<div class="loading">該当する指揮官がいません</div>';
+}
+// プルダウン: 戦域 → 連盟 → 指揮官(戦力−兵士の順)
+let csRows=[];
+const csOpts=(label,list)=>`<option value="">${label}</option>`+list.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+function csInit(){
+  const zones=[...new Set(allData.commanders.map(c=>String(c['戦域'])))].sort((a,b)=>a-b);
+  document.getElementById('cs-zone').innerHTML=csOpts('戦域...',zones.map(z=>[z,z+'戦域']));
+  csZone();
+}
+function csZone(){
+  const z=document.getElementById('cs-zone').value,sel=document.getElementById('cs-tag'),n={};
+  allData.commanders.forEach(c=>{if(String(c['戦域'])===z){const t=String(c['連盟コード']||'-');n[t]=(n[t]||0)+1;}});
+  sel.innerHTML=csOpts('連盟...',Object.keys(n).sort((a,b)=>(a==='-')-(b==='-')||n[b]-n[a]).map(t=>[t,`${t==='-'?'無所属':t}（${n[t]}人）`]));
+  sel.disabled=!z;
+  csTag();
+}
+function csTag(){
+  const z=document.getElementById('cs-zone').value,t=document.getElementById('cs-tag').value,sel=document.getElementById('cs-name');
+  csRows=t?allData.commanders.filter(c=>String(c['戦域'])===z&&String(c['連盟コード']||'-')===t).sort((a,b)=>csNet(b)-csNet(a)||b['総戦力']-a['総戦力']):[];
+  sel.innerHTML=csOpts('指揮官...',csRows.map((c,i)=>[i,`${c['指揮官名']}（${csNet(c)?fmtM(csNet(c))+'M':'兵士不明'}）`]));
+  sel.disabled=!t;
+}
+function csPick(){
+  const v=document.getElementById('cs-name').value;
+  if(v!=='')csOpen(csRows[v]);
+}
+// 名前で検索した人も、プルダウンの選択をそろえる
+function csSelect(i){
+  const c=csHits[i];
+  document.getElementById('cs-input').value='';csSearch();
+  document.getElementById('cs-zone').value=String(c['戦域']);csZone();
+  document.getElementById('cs-tag').value=String(c['連盟コード']||'-');csTag();
+  document.getElementById('cs-name').value=csRows.indexOf(c);
+  csOpen(c);
+}
+function csNet(c){return Number(c['部隊戦力'])>0?c['総戦力']-c['部隊戦力']:0;}
+function csOpen(c){
+  csCur=c;
+  if(!nameIndex)nameIndex={commanders:indexByName(allData.commanders),rankers:indexByName(allData.rankers)};
+  const rk=findByName(nameIndex.rankers,c['戦域'],c['指揮官名'],c['連盟コード'],'連盟名');
+  const v=csNet(c),t=tierOf(v),higher=allData.commanders.filter(x=>csNet(x)>v);
+  const pos=v?`<span style="display:inline-block;margin-right:8px">全体 ${higher.length+1}位</span><span style="display:inline-block">戦域 ${higher.filter(x=>x['戦域']===c['戦域']).length+1}位</span>`:'';
+  const cell=(l,x)=>`<div><small>${l}</small><strong>${x}</strong></div>`,M=x=>Number(x)>0?fmtM(x)+'M':'—';
+  const card=document.getElementById('cs-card');
+  card.hidden=false;
+  card.innerHTML=`<div class="cs-head"><h2><bdi>${esc(c['指揮官名'])}</bdi></h2><span>${esc(c['戦域'])}戦域・${esc(c['連盟コード']||'無所属')}</span><b class="t${t+1}">Tier${t+1}</b></div>
+    <div class="cs-stats">${cell('戦力−兵士',M(v))}${cell('兵士',M(c['部隊戦力']))}${cell('総戦力',M(c['総戦力']))}${cell('英雄',M(c['英雄戦力']))}${cell('推定1軍',rk?esc(firstArmy(rk))+'M':'—')}${cell('兵科',rk?`<span class="r-class ${classStyle(rk['兵科'])}">${esc(rk['兵科'])}</span>`:'—')}${cell('戦力−兵士の順位',pos||'—')}${cell('最強英雄',rk&&rk['最強英雄名']?esc(rk['最強英雄名']):'—')}</div>
+    <div class="cs-seg">${Object.keys(CS_SERIES).map(k=>`<button id="cs-k-${k}" onclick="csShow('${k}')">${CS_SERIES[k]}</button>`).join('')}</div>
+    <div id="cs-chart"></div>`;
+  csShow(csKey);
+}
+// GASが lastintel から、選んだ1人の履歴だけを取る。points は [1970年からの時間数, 総戦力(M), 兵士戦力(M)]
+function csFetchHistory(c){
+  const key=[c['戦域'],c['連盟コード'],c['指揮官名']].join('|');
+  return csHistory[key]=csHistory[key]||fetch(GAS_URL+'?commander='+encodeURIComponent(key)).then(r=>r.json()).then(d=>{
+    if(!Array.isArray(d.points))throw new Error();
+    return d.points;
+  }).catch(e=>{delete csHistory[key];throw e;});
+}
+// 総戦力と兵士戦力は記録の時刻が少しずれ、差に一瞬だけの跳ねが出る。前後2点との中央値でならす(両端はそのまま)
+function csSmooth(pts){
+  return pts.map((p,i)=>i<2||i>pts.length-3?p:{t:p.t,v:pts.slice(i-2,i+3).map(q=>q.v).sort((a,b)=>a-b)[2]});
+}
+async function csShow(k){
+  csKey=k;
+  Object.keys(CS_SERIES).forEach(x=>document.getElementById('cs-k-'+x).classList.toggle('on',x===k));
+  const c=csCur,box=document.getElementById('cs-chart');
+  box.innerHTML='<div class="loading">推移を読み込み中...</div>';
+  let raw;
+  try{raw=await csFetchHistory(c);}catch(e){raw=null;}
+  if(csCur!==c||csKey!==k)return;
+  let pts=(raw||[]).map(p=>({t:p[0]*3600000,v:(k==='net'?p[1]-p[2]:k==='army'?p[2]:p[1])*1e6}));
+  if(k==='net')pts=csSmooth(pts);
+  if(pts.length<2){box.innerHTML=`<div class="loading">${raw?'この指揮官の推移データはまだありません':'推移を取得できませんでした'}</div>`;return;}
+  const a=pts[0].v,b=pts[pts.length-1].v,d=b-a;
+  const days=Math.round((pts[pts.length-1].t-pts[0].t)/86400000);
+  box.innerHTML=`<div class="cs-sum">${days}日間で ${d<0?'−':'+'}${(Math.abs(d)/1e6).toFixed(1)}M（${d<0?'−':'+'}${(Math.abs(d)/a*100).toFixed(1)}%）</div><div class="sol-plot"></div>`;
+  drawSoldierChart(box.querySelector('.sol-plot'),pts,Math.max(...pts.map(p=>p.v)),
+    {axis:v=>Math.round(v/1e6)+'M',val:v=>fmtM(v)+'M',label:CS_SERIES[k]+'の過去30日間の推移',peak:'期間内の最大',tickDays:5});
+}
 
 // ===== サーバー(戦域)比較 =====
 const MY_ZONE=720;

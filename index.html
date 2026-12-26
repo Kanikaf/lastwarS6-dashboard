@@ -320,7 +320,7 @@ async function fetchSheet(name){
 
 async function init(){
   try{
-    const[comp,rank,comp2,heroRank,coef,warzones,soldiers,commanders]=await Promise.all([
+    const[comp,rank,comp2,heroRank,coef,warzones,soldiers,commanders,samples]=await Promise.all([
       fetchSheet('BI_連盟比較'),
       fetchSheet('BI_指揮官1軍推定'),
       fetchSheet('BI_連盟総合力'),
@@ -328,12 +328,14 @@ async function init(){
       fetchSheet('係数').catch(()=>[]),
       fetchSheet('JSON_戦域').catch(()=>[]),
       fetchSheet('兵士推移').catch(()=>[]),
-      fetchSheet('JSON_指揮官').catch(()=>[])
+      fetchSheet('JSON_指揮官').catch(()=>[]),
+      fetchSheet('実測サンプル').catch(()=>[])
     ]);
     allData.coef=coef;
     allData.warzones=warzones;
     allData.soldiers=Array.isArray(soldiers)?soldiers:[];   // シートがまだ無いときは {error:...} が返る
     allData.commanders=Array.isArray(commanders)?commanders:[];
+    allData.samples=Array.isArray(samples)?samples:[];
     initTier();
     initServer();
     csInit();
@@ -461,10 +463,30 @@ function findByName(map,zone,name,tag,tagKey){
   const only=f=>{const h=all.filter(f);return h.length===1?h[0]:null;};
   return only(r=>String(r['指揮官名']).trim()===String(name).trim())||only(r=>String(r[tagKey])===tag)||undefined;
 }
+// 1軍戦力の実測と推定は2026/12/08時点の値。シーズン中の伸びを、表示するときだけ全員に足す(シートの値と係数は変えない)
+const ARMY_OFFSET_M=3;
+const ARMY_OFFSET_BEFORE=new Date('2026-12-27T00:00:00+09:00');   // この日以降に測った実測値には足さない
+function withOffset(m,measuredOn){
+  if(!(Number(m)>0))return m;
+  if(measuredOn&&new Date(measuredOn)>=ARMY_OFFSET_BEFORE)return Number(m);
+  return Math.round((Number(m)+ARMY_OFFSET_M)*100)/100;
+}
+// 実測サンプルから本人を探す。同じ人の実測が複数あれば、下の行(新しい方)を使う
+let sampleIndex=null;
+function sampleOf(zone,name){
+  if(!sampleIndex)sampleIndex=new Map(allData.samples.filter(r=>Number(r['1軍実測(M)'])>0).map(r=>[r['戦域']+'|'+looseName(r['指揮官名']),r]));
+  return sampleIndex.get(zone+'|'+looseName(name));
+}
+// 実測値(ランキングの行 → 実測サンプルの順)。無ければ null
+function measuredArmy(r){
+  if(Number(r['1軍実測値(M)'])>0)return withOffset(r['1軍実測値(M)'],r['実測記録日']);
+  const s=sampleOf(r['戦域'],r['指揮官名']);
+  return s?withOffset(s['1軍実測(M)'],s['記録日']):null;
+}
 function firstArmy(r){
-  const m=Number(r['1軍実測値(M)']);
-  if(m>0)return m;
-  return r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)'];
+  const m=measuredArmy(r);
+  if(m!=null)return m;
+  return withOffset(r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)']);
 }
 function commanderItems(zone,alliance){
   if(!nameIndex)nameIndex={commanders:indexByName(allData.commanders),rankers:indexByName(allData.rankers)};
@@ -477,15 +499,24 @@ function commanderItems(zone,alliance){
   };
   const items=allData.rankers.filter(r=>r['連盟名']===alliance).map(r=>add(r,r['兵科'],firstArmy(r),'ranker')).filter(Boolean);
   allData.heroRankers.filter(r=>r['連盟タグ']===alliance||r['連盟名']===alliance).forEach(r=>{
-    const m=Number(r['1軍実測値(M)']);
-    const it=add(r,r['兵科']||'—',m>0?m:heroEstimate(r),'hero');
+    const m=measuredArmy(r),s=sampleOf(r['戦域'],r['指揮官名']);
+    const cls=r['兵科']&&r['兵科']!=='—'?r['兵科']:(s&&s['兵科'])||'—';
+    const it=add(r,cls,m!=null?m:withOffset(heroEstimate(r)),'hero');
     if(it)items.push(it);
   });
   // ランキングには出ていないが、lastintelに戦力の記録がある連盟員
   allData.commanders.filter(c=>String(c['戦域'])===String(zone)&&String(c['連盟コード'])===alliance&&!used.has(c)).forEach(c=>{
     const r=findByName(nameIndex.rankers,zone,c['指揮官名'],alliance,'連盟名');
-    items.push({name:c['指揮官名'],class:r?r['兵科']:'—',power:r?firstArmy(r):'',type:r?'ranker':'hero',c});
+    const s=sampleOf(zone,c['指揮官名']);
+    items.push({name:c['指揮官名'],class:r?r['兵科']:(s&&s['兵科'])||'—',power:r?firstArmy(r):s?withOffset(s['1軍実測(M)'],s['記録日']):'',type:r?'ranker':'hero',c});
   });
+  // どのランキングにも出ていない自連盟の人は、実測値だけで載せる
+  if(Number(zone)===MY_ZONE&&alliance===MY_ALLIANCE){
+    const listed=new Set(items.map(it=>looseName(it.name)));
+    allData.samples.filter(s=>Number(s['戦域'])===MY_ZONE&&sampleOf(MY_ZONE,s['指揮官名'])===s&&!listed.has(looseName(s['指揮官名']))
+      &&!nameIndex.commanders.has(zone+'|'+looseName(s['指揮官名']))&&!nameIndex.rankers.has(zone+'|'+looseName(s['指揮官名']))).forEach(s=>
+      items.push({name:s['指揮官名'],class:s['兵科']||'—',power:withOffset(s['1軍実測(M)'],s['記録日']),type:'hero'}));
+  }
   return items;
 }
 const fmtM=v=>Number(v)>0?(v/1e6).toFixed(1):'—';
@@ -503,7 +534,7 @@ function onAllianceChange(side){
   const zone=state[side].zone;
   const c2=allData.comprehensive.find(r=>r['連盟タグ']===alliance);
   const c1=allData.comparison.find(r=>String(r['戦域'])===String(zone)&&r['連盟名']===alliance);
-  const maxVal=c2&&c2['ランカーMAX推定(M)']!=null?c2['ランカーMAX推定(M)']+'M':'—';
+  const maxVal=c2&&c2['ランカーMAX推定(M)']!=null?withOffset(c2['ランカーMAX推定(M)'])+'M':'—';
   const maxEl=document.getElementById(side+'-max');
   if(maxEl)maxEl.textContent=maxVal;
   const cont=document.getElementById(side+'-rankers');
@@ -826,11 +857,13 @@ function csOpen(c){
   const rk=findByName(nameIndex.rankers,c['戦域'],c['指揮官名'],c['連盟コード'],'連盟名');
   const v=csNet(c),t=tierOf(v),higher=allData.commanders.filter(x=>csNet(x)>v);
   const pos=v?`<span style="display:inline-block;margin-right:8px">全体 ${higher.length+1}位</span><span style="display:inline-block">戦域 ${higher.filter(x=>x['戦域']===c['戦域']).length+1}位</span>`:'';
+  const sp=sampleOf(c['戦域'],c['指揮官名']);
+  const army=rk?firstArmy(rk):sp?withOffset(sp['1軍実測(M)'],sp['記録日']):null,cls=rk?rk['兵科']:sp&&sp['兵科'];
   const cell=(l,x)=>`<div><small>${l}</small><strong>${x}</strong></div>`,M=x=>Number(x)>0?fmtM(x)+'M':'—';
   const card=document.getElementById('cs-card');
   card.hidden=false;
   card.innerHTML=`<div class="cs-head"><h2><bdi>${esc(c['指揮官名'])}</bdi></h2><span>${esc(c['戦域'])}戦域・${esc(c['連盟コード']||'無所属')}</span><b class="t${t+1}">Tier${t+1}</b></div>
-    <div class="cs-stats">${cell('戦力−兵士',M(v))}${cell('兵士',M(c['部隊戦力']))}${cell('総戦力',M(c['総戦力']))}${cell('英雄',M(c['英雄戦力']))}${cell('推定1軍',rk?esc(firstArmy(rk))+'M':'—')}${cell('兵科',rk?`<span class="r-class ${classStyle(rk['兵科'])}">${esc(rk['兵科'])}</span>`:'—')}${cell('戦力−兵士の順位',pos||'—')}${cell('最強英雄',rk&&rk['最強英雄名']?esc(rk['最強英雄名']):'—')}</div>
+    <div class="cs-stats">${cell('戦力−兵士',M(v))}${cell('兵士',M(c['部隊戦力']))}${cell('総戦力',M(c['総戦力']))}${cell('英雄',M(c['英雄戦力']))}${cell('推定1軍',army!=null?esc(army)+'M':'—')}${cell('兵科',cls?`<span class="r-class ${classStyle(cls)}">${esc(cls)}</span>`:'—')}${cell('戦力−兵士の順位',pos||'—')}${cell('最強英雄',rk&&rk['最強英雄名']?esc(rk['最強英雄名']):'—')}</div>
     <div class="cs-seg">${Object.keys(CS_SERIES).map(k=>`<button id="cs-k-${k}" onclick="csShow('${k}')">${CS_SERIES[k]}</button>`).join('')}</div>
     <div id="cs-chart"></div>`;
   csShow(csKey);
@@ -867,6 +900,7 @@ async function csShow(k){
 
 // ===== サーバー(戦域)比較 =====
 const MY_ZONE=720;
+const MY_ALLIANCE='BxD';
 function srvRows(){
   return (allData.warzones||[]).filter(r=>r['serverId']).map(r=>{
     const z=r['serverId'];

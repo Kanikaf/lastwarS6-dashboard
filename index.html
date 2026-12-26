@@ -574,7 +574,7 @@ function initServer(){
   if(!rows.length){tb.innerHTML='<tbody><tr><td class="loading">JSON_戦域 のデータがありません(importLastIntel を実行してください)</td></tr></tbody>';return;}
   const mx=Math.max(...rows.map(r=>r.power));
   tb.innerHTML='<thead><tr><th>戦域</th><th>総戦力</th><th>英雄戦力</th><th>部隊戦力</th><th>撃破数</th><th>活動率</th><th>世界順位</th><th>Tier1〜3人数</th></tr></thead><tbody>'+
-    rows.map(r=>`<tr class="${r.zone===MY_ZONE?'me':''}"><td>${r.zone}${r.zone===MY_ZONE?' ★':''}</td><td>${fmtB(r.power)}<span class="srv-bar" style="width:${Math.round(r.power/mx*60)}px"></span></td><td>${fmtB(r.hero)}</td><td>${fmtB(r.army)}</td><td>${fmtB(r.kills)}</td><td>${r.active}%</td><td>${r.rank}位</td><td>${r.t13}人</td></tr>`).join('')+'</tbody>';
+    rows.map(r=>`<tr class="${r.zone===MY_ZONE?'me':''}"><td>${r.zone}${r.zone===MY_ZONE?' ★':''}</td><td>${fmtB(r.power)}<span class="srv-bar" style="width:${Math.round(r.power/mx*60)}px"></span></td><td>${fmtB(r.hero)}</td><td>${fmtB(r.army)}</td><td>${fmtB(r.kills)}</td><td>${r.active}%</td><td>${r.rank>0?r.rank+'位':'500位圏外'}</td><td>${r.t13}人</td></tr>`).join('')+'</tbody>';
   ['srv-left','srv-right'].forEach((id,i)=>{
     const sel=document.getElementById(id);
     sel.innerHTML=rows.map(r=>`<option value="${r.zone}">${r.zone}戦域</option>`).join('');

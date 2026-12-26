@@ -43,17 +43,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 .ranker-list-body::-webkit-scrollbar{width:4px}
 .ranker-list-body::-webkit-scrollbar-track{background:#161822}
 .ranker-list-body::-webkit-scrollbar-thumb{background:#333;border-radius:2px}
-.r-header{display:grid;grid-template-columns:1fr 52px 68px;gap:4px;padding:0 0 5px;font-size:10px;color:#555;border-bottom:1px solid #2a2d3a;margin-bottom:4px}
+.r-header{display:grid;grid-template-columns:minmax(0,1fr) 52px 48px 48px;gap:4px;padding:0 0 5px;font-size:10px;color:#555;border-bottom:1px solid #2a2d3a;margin-bottom:4px}
 .r-header span:nth-child(2){text-align:center}
-.r-header span:nth-child(3){text-align:right}
-.ranker-item{display:grid;grid-template-columns:1fr 52px 68px;gap:4px;padding:5px 0;border-bottom:1px solid #1e2130;font-size:12px;height:26px;align-items:center}
+.r-header span:nth-child(3),.r-header span:nth-child(4){text-align:right}
+.ranker-item{display:grid;grid-template-columns:minmax(0,1fr) 52px 48px 48px;gap:4px;padding:5px 0;border-bottom:1px solid #1e2130;font-size:12px;min-height:26px;align-items:center}
 .ranker-item:last-child{border-bottom:none}
 .r-name{color:#c8cad8;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.r-class{color:#666;text-align:center}
+.r-class{color:#666;text-align:center;white-space:nowrap}
 .r-class.tank{color:#5ba3f5}
 .r-class.air{color:#5bb87a}
 .r-class.rocket{color:#f5a623}
 .r-power{text-align:right;font-weight:600;color:#a78bfa}
+.r-army{text-align:right;font-weight:600;color:#e8eaf0}
+.r-sub{display:block;font-size:10px;font-weight:400;color:#888;margin-top:1px;white-space:normal}
+.r-note{font-size:10px;color:#888;line-height:1.6;padding:8px 14px;border-top:1px solid #2a2d3a}
 .ranker-item.hero-only{background:#1a1d2a;opacity:0.8}
 .ranker-item.hero-only .r-power{color:#888}
 .loading{text-align:center;padding:1.5rem;color:#555;font-size:12px}
@@ -162,9 +165,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
       <div class="ranker-list">
         <div class="ranker-list-header">
-          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span></div>
+          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>兵士</span></div>
         </div>
         <div class="ranker-list-body" id="left-rankers"><div class="loading">連盟を選択してください</div></div>
+        <div class="r-note" id="left-note" hidden></div>
       </div>
     </div>
 
@@ -227,9 +231,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
       <div class="sol" id="right-soldier"><div class="loading" style="padding:.5rem">連盟を選ぶと兵士の推移が表示されます</div></div>
       <div class="ranker-list">
         <div class="ranker-list-header">
-          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span></div>
+          <div class="r-header"><span>指揮官名</span><span>兵科</span><span>推定1軍</span><span>兵士</span></div>
         </div>
         <div class="ranker-list-body" id="right-rankers"><div class="loading">連盟を選択してください</div></div>
+        <div class="r-note" id="right-note" hidden></div>
       </div>
     </div>
   </div>
@@ -265,7 +270,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
 <script>
 const GAS_URL='https://script.google.com/macros/s/AKfycbxfOP2hKOiHpygv44npt7U88AetTS3AO7s8W9geocm9dfLp-L02XeTCQdzMCW8-ylEN/exec';
-let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[],heroTotal:[],warzones:[],soldiers:[]};
+let allData={comparison:[],rankers:[],comprehensive:[],heroRankers:[],coef:[],heroTotal:[],warzones:[],soldiers:[],commanders:[]};
 let state={left:{zone:'',alliance:''},right:{zone:'',alliance:''}};
 
 async function fetchSheet(name){
@@ -275,7 +280,7 @@ async function fetchSheet(name){
 
 async function init(){
   try{
-    const[comp,rank,comp2,heroRank,coef,heroTotal,warzones,soldiers]=await Promise.all([
+    const[comp,rank,comp2,heroRank,coef,heroTotal,warzones,soldiers,commanders]=await Promise.all([
       fetchSheet('BI_連盟比較'),
       fetchSheet('BI_指揮官1軍推定'),
       fetchSheet('BI_連盟総合力'),
@@ -283,7 +288,8 @@ async function init(){
       fetchSheet('係数').catch(()=>[]),
       fetchSheet('統合_英雄総戦力').catch(()=>[]),
       fetchSheet('JSON_戦域').catch(()=>[]),
-      fetchSheet('兵士推移').catch(()=>[])
+      fetchSheet('兵士推移').catch(()=>[]),
+      fetchSheet('JSON_指揮官').catch(()=>[])
     ]);
     allData.coef=coef;
     allData.heroTotal=heroTotal;
@@ -291,6 +297,7 @@ async function init(){
     allData.soldiers=Array.isArray(soldiers)?soldiers:[];   // シートがまだ無いときは {error:...} が返る
     initTier();
     initServer();
+    allData.commanders=Array.isArray(commanders)?commanders:[];
     allData.comparison=comp;
     allData.rankers=rank;
     allData.comprehensive=comp2;
@@ -395,6 +402,69 @@ function classStyle(c){
   return'';
 }
 
+// ===== 指揮官別の戦力(JSON_指揮官) =====
+// 最強英雄の名前はスクショの読み取りなので、全角半角・大小文字・空白の違いは同じ名前とみなす
+const looseName=n=>String(n==null?'':n).normalize('NFKC').toLowerCase().replace(/[\s\u200b-\u200f\u2060\ufeff]/g,'');
+let nameIndex=null;
+function indexByName(rows){
+  const m=new Map();
+  rows.forEach(r=>{
+    if(!r['指揮官名'])return;
+    const k=r['戦域']+'|'+looseName(r['指揮官名']);
+    if(m.has(k))m.get(k).push(r);else m.set(k,[r]);
+  });
+  return m;
+}
+// 同じ名前が複数いるときは、表記が完全に同じ人、同じ連盟の人の順に探し、決められなければ空にする
+function findByName(map,zone,name,tag,tagKey){
+  const all=map.get(zone+'|'+looseName(name))||[];
+  if(all.length<2)return all[0];
+  const only=f=>{const h=all.filter(f);return h.length===1?h[0]:null;};
+  return only(r=>String(r['指揮官名']).trim()===String(name).trim())||only(r=>String(r[tagKey])===tag)||undefined;
+}
+function firstArmy(r){
+  const m=Number(r['1軍実測値(M)']);
+  if(m>0)return m;
+  return r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)'];
+}
+function commanderItems(zone,alliance){
+  if(!nameIndex)nameIndex={commanders:indexByName(allData.commanders),rankers:indexByName(allData.rankers)};
+  const used=new Set();
+  const add=(r,cls,power,type)=>{
+    const c=findByName(nameIndex.commanders,zone,r['指揮官名'],alliance,'連盟コード');
+    if(c&&used.has(c))return null;   // 表記違いで2つのランキングに載っている同じ人
+    if(c)used.add(c);
+    return {name:r['指揮官名'],class:cls,power,type,c};
+  };
+  const items=allData.rankers.filter(r=>r['連盟名']===alliance).map(r=>add(r,r['兵科'],firstArmy(r),'ranker')).filter(Boolean);
+  allData.heroRankers.filter(r=>r['連盟タグ']===alliance||r['連盟名']===alliance).forEach(r=>{
+    const m=Number(r['1軍実測値(M)']);
+    const it=add(r,r['兵科']||'—',m>0?m:heroEstimate(r),'hero');
+    if(it)items.push(it);
+  });
+  // ランキングには出ていないが、lastintelに戦力の記録がある連盟員
+  allData.commanders.filter(c=>String(c['戦域'])===String(zone)&&String(c['連盟コード'])===alliance&&!used.has(c)).forEach(c=>{
+    const r=findByName(nameIndex.rankers,zone,c['指揮官名'],alliance,'連盟名');
+    items.push({name:c['指揮官名'],class:r?r['兵科']:'—',power:r?firstArmy(r):'',type:r?'ranker':'hero',c});
+  });
+  return items;
+}
+function knownArmyCount(zone,alliance){
+  return allData.commanders.filter(c=>String(c['戦域'])===String(zone)&&String(c['連盟コード'])===alliance&&Number(c['部隊戦力'])>0).length;
+}
+const fmtM=v=>Number(v)>0?(v/1e6).toFixed(1):'—';
+function commanderRow(it,alliance){
+  const c=it.c,moved=c&&String(c['連盟コード'])!==alliance;
+  const sub=c?`総 ${fmtM(c['総戦力'])}・英雄 ${fmtM(c['英雄戦力'])}${moved?`・今は${esc(c['連盟コード']||'無所属')}`:''}`:'';
+  return `<div class="ranker-item${it.type==='hero'?' hero-only':''}"><span class="r-name" title="${esc(it.name)}">${esc(it.name||'—')}${sub?`<span class="r-sub">${sub}</span>`:''}</span><span class="r-class ${classStyle(it.class)}">${esc(it.class||'—')}</span><span class="r-power">${esc(it.power||'—')}</span><span class="r-army">${c?fmtM(c['部隊戦力']):'—'}</span></div>`;
+}
+function renderCommanderNote(side,zone,alliance){
+  const el=document.getElementById(side+'-note');
+  el.hidden=!allData.commanders.length;
+  const comp=findComp(zone,alliance),total=comp?Number(comp['連盟人数']):0;
+  el.textContent=`単位はM。兵士戦力が分かるのは${total?`連盟員${total}人中`:''}${knownArmyCount(zone,alliance)}人です。ほかの連盟員は、lastintelに記録がないため出ていません。「—」は記録がないか、名前が一致しない人です。`;
+}
+
 function onAllianceChange(side){
   const alliance=document.getElementById(side+'-alliance').value;
   state[side].alliance=alliance;
@@ -407,18 +477,15 @@ function onAllianceChange(side){
   const maxVal=c2&&c2['ランカーMAX推定(M)']!=null?c2['ランカーMAX推定(M)']+'M':'—';
   const maxEl=document.getElementById(side+'-max');
   if(maxEl)maxEl.textContent=maxVal;
-  const rankers=allData.rankers.filter(r=>r['連盟名']===alliance).slice(0,50);
-  const heroRankers=allData.heroRankers.filter(r=>r['連盟タグ']===alliance||r['連盟名']===alliance).slice(0,50);
   const cont=document.getElementById(side+'-rankers');
   const FIXED_ROWS=20;
-  let items=[];
-  rankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科'],power:has?m:(r['推定戦力数値(M)']!==''&&r['推定戦力数値(M)']!=null?r['推定戦力数値(M)']:r['1軍推定戦力(M)']),type:'ranker',measured:has});});
-  heroRankers.forEach(r=>{const m=Number(r['1軍実測値(M)']);const has=m>0;items.push({name:r['指揮官名'],class:r['兵科']||'—',power:has?m:heroEstimate(r),type:'hero',measured:has});});
-  let html=items.map(r=>`<div class="ranker-item${r.type==='hero'?' hero-only':''}"><span class="r-name">${r.name||'—'}</span><span class="r-class ${classStyle(r.class)}">${r.class||'—'}</span><span class="r-power">${r.power||'—'}</span></div>`).join('');
+  const items=commanderItems(zone,alliance);
+  let html=items.map(it=>commanderRow(it,alliance)).join('');
   for(let i=items.length;i<FIXED_ROWS;i++){
-    html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span></div>`;
+    html+=`<div class="ranker-item"><span class="r-name" style="color:#2a2d3a">—</span><span class="r-class"></span><span class="r-power"></span><span class="r-army"></span></div>`;
   }
   cont.innerHTML=html||'<div class="loading">ランカーデータなし</div>';
+  renderCommanderNote(side,zone,alliance);
   updateBars();
 }
 
@@ -598,8 +665,9 @@ function renderSoldier(){
   const nowT=new Date(row['現在日時']).getTime();
   const old=Date.now()-nowT>12*3600000;
   const stat=(l,n,s)=>`<div><div class="lbl">${l}</div><div class="num">${n}</div><div class="sub">${s}</div></div>`;
-  let note=`過去最大は${jstDay(row['記録開始日時'])}以降の記録です。`;
-  if(nowM&&maxM&&nowM!==maxM)note+=`最大のときから人数が${Math.abs(nowM-maxM)}人${nowM<maxM?'減って':'増えて'}おり、その影響も含みます。`;
+  const known=knownArmyCount(zone,tag);
+  let note=(known?`兵士戦力は、値が分かる${known}人の合計です。`:'')+`過去最大は${jstDay(row['記録開始日時'])}以降の記録です。`;
+  if(nowM&&maxM&&nowM!==maxM)note+=`最大のときから連盟員が${Math.abs(nowM-maxM)}人${nowM<maxM?'減って':'増えて'}おり、その影響も含みます。`;
   if(old)note+='データが12時間以上前のものです。';
   box.innerHTML=`<div class="sol-title">兵士戦力の推移（過去7日間）</div>
     <div class="sol-stats">${stat('現在',fmtB(now),jstTime(nowT)+(nowM?` <span>${nowM}人</span>`:''))}${stat('過去最大',fmtB(max),jstTime(row['最大日時'])+(maxM?` <span>${maxM}人</span>`:''))}${stat('最大との差',dropText(now,max),'')}</div>

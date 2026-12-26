@@ -266,7 +266,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',san
 
   <div id="tab-server" style="display:none">
     <div class="srv-wrap">
-      <div class="srv-title">戦域(サーバー)一覧 ― lastintel の戦域別データ(総戦力順)</div>
+      <div class="srv-title">戦域(サーバー)一覧 ― 戦力は上位100人の合計(総戦力順)</div>
       <div class="srv-scroll"><table class="srv-table" id="srv-table"><tbody><tr><td class="loading">データを読み込み中...</td></tr></tbody></table></div>
     </div>
     <div class="srv-wrap">
@@ -880,7 +880,7 @@ function initServer(){
   const tb=document.getElementById('srv-table');
   if(!rows.length){tb.innerHTML='<tbody><tr><td class="loading">JSON_戦域 のデータがありません(importLastIntel を実行してください)</td></tr></tbody>';return;}
   const mx=Math.max(...rows.map(r=>r.power));
-  tb.innerHTML='<thead><tr><th>戦域</th><th>総戦力</th><th>英雄戦力</th><th>部隊戦力</th><th>撃破数</th><th>活動率</th><th>世界順位</th><th>Tier1〜3人数</th></tr></thead><tbody>'+
+  tb.innerHTML='<thead><tr><th>戦域</th><th>総戦力</th><th>英雄戦力</th><th>兵士戦力</th><th>撃破数</th><th>活動率</th><th>世界順位</th><th>Tier1〜3人数</th></tr></thead><tbody>'+
     rows.map(r=>`<tr class="${r.zone===MY_ZONE?'me':''}"><td>${r.zone}${r.zone===MY_ZONE?' ★':''}</td><td>${fmtB(r.power)}<span class="srv-bar" style="width:${Math.round(r.power/mx*60)}px"></span></td><td>${fmtB(r.hero)}</td><td>${fmtB(r.army)}</td><td>${fmtB(r.kills)}</td><td>${r.active}%</td><td>${r.rank>0?r.rank+'位':'500位圏外'}</td><td>${r.t13}人</td></tr>`).join('')+'</tbody>';
   ['srv-left','srv-right'].forEach((id,i)=>{
     const sel=document.getElementById(id);
@@ -903,7 +903,7 @@ function renderServerCompare(){
     return `<div class="cmp-row"><div class="cmp-lbl">${lbl}</div><div class="cmp-bar"><div class="cl" style="width:${p}%">${f(a)}</div><div class="cr">${f(b)}</div></div></div>`;
   };
   box.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:10px"><span style="color:#5ba3f5">◀ ${l.zone}戦域</span><span style="color:#f5a623">${r.zone}戦域 ▶</span></div>`+
-    row('総戦力',l.power,r.power,fmtB)+row('英雄戦力',l.hero,r.hero,fmtB)+row('部隊戦力',l.army,r.army,fmtB)+
+    row('総戦力',l.power,r.power,fmtB)+row('英雄戦力',l.hero,r.hero,fmtB)+row('兵士戦力',l.army,r.army,fmtB)+
     row('撃破数',l.kills,r.kills,fmtB)+row('活動率',l.active,r.active,v=>v+'%')+row('Tier1〜3人数',l.t13,r.t13,v=>v+'人');
 }
 
